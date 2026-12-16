@@ -10,7 +10,11 @@
 #include <array>
 #include <memory>
 
+#ifdef Q_OS_ANDROID
+#include "input/AndroidSdlStubs.h"
+#else
 #include <SDL3/SDL.h>
+#endif
 
 #include "input/SdlDeviceClaim.h"
 #include "input/GenericHidWire.h"

@@ -2308,7 +2308,7 @@ fn resolve_executable(settings: &Value) -> Result<PathBuf, StreamerError> {
         .join(if cfg!(target_os = "windows") {
             "opennow-streamer.exe"
         } else {
-            "opennow-streamer"
+            if cfg!(target_os = "android") { "libopennow-streamer.so" } else { "opennow-streamer" }
         }))
 }
 
@@ -2443,7 +2443,7 @@ mod tests {
     #[test]
     fn external_stream_window_is_the_native_input_owner() {
         let command = streamer_command(
-            Path::new("opennow-streamer"),
+            Path::new(if cfg!(target_os = "android") { "libopennow-streamer.so" } else { "opennow-streamer" }),
             &json!({
                 "nativeVideoBackend":"auto",
                 "decoderPreference":"auto",

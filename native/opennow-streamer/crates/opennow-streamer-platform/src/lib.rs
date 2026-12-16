@@ -3,11 +3,11 @@ mod embedded_input;
 mod fsr1;
 mod graphics;
 mod h264;
-#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "android"))]
 mod linux_backend;
-#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "android"))]
 mod linux_frame_pacing;
-#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "android"))]
 mod linux_xinput;
 #[cfg(target_os = "macos")]
 mod macos_backend;
@@ -46,7 +46,7 @@ pub use microphone::{
     EncodedMicrophoneFrame, MICROPHONE_FRAME_SAMPLES, MICROPHONE_SAMPLE_RATE,
     MicrophoneDiagnostics, MicrophoneReceiver, MicrophoneSession, MicrophoneStatus,
 };
-#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "android"))]
 pub use opennow_streamer_platform_linux::{
     LinuxGpuFrame, LinuxGpuFrameProducer, SharedVulkanDevice,
 };
@@ -101,7 +101,7 @@ pub(crate) fn graphics_adapter_capabilities(
 }
 
 pub fn video_backends() -> Vec<VideoBackendCapability> {
-    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "android"))]
     let mut backends = {
         let mut backends = linux_backend::video_backends();
         backends.push(software_backend());
@@ -147,11 +147,11 @@ pub(crate) fn embedded_video_backends_with_config(
     _device: Option<&SharedVulkanDevice>,
     _windows_adapter_luid: Option<WindowsAdapterLuid>,
 ) -> Vec<VideoBackendCapability> {
-    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "android"))]
     let mut backends = linux_backend::mediacodec_capability()
         .map(|backend| vec![backend])
         .unwrap_or_else(linux_backend::video_backends);
-    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "android"))]
     for backend in &mut backends {
         if backend.backend == "vulkan" {
             use opennow_streamer_platform_linux::{PixelFormat, VideoCodec};
@@ -225,7 +225,7 @@ pub(crate) fn embedded_video_backends_with_config(
             }
         }
     }
-    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "android"))]
     for backend in &mut backends {
         for codec in &mut backend.codecs {
             codec.hdr_color_qualities = Some(
@@ -319,7 +319,7 @@ pub(crate) fn embedded_video_backends_with_config(
     backends
 }
 
-#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "android"))]
 fn apply_vaapi_color_support(
     colors: &mut Vec<&'static str>,
     support: opennow_streamer_platform_linux::VaapiColorSupport,
@@ -1010,7 +1010,7 @@ mod tests {
     fn embedded_capabilities_exclude_standalone_only_backends() {
         let backends = embedded_video_backends();
         assert!(backends.iter().all(|backend| backend.backend != "software"));
-        #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+        #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "android"))]
         {
             let vulkan = backends
                 .iter()
@@ -1038,7 +1038,7 @@ mod tests {
         );
     }
 
-    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "android"))]
     #[test]
     fn embedded_linux_hdr_requires_an_available_ten_bit_output_path() {
         for backend in embedded_video_backends_with_config(None, None) {
@@ -1092,7 +1092,7 @@ mod tests {
         }
     }
 
-    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "android"))]
     #[test]
     fn embedded_linux_reports_explicit_color_profiles_without_claiming_zero_copy() {
         for backend in embedded_video_backends_with_config(None, None) {
@@ -1131,7 +1131,7 @@ mod tests {
         }
     }
 
-    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "android"))]
     #[test]
     fn vaapi_color_support_extends_the_advertised_profiles_in_wire_order() {
         use opennow_streamer_platform_linux::VaapiColorSupport;

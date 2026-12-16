@@ -129,7 +129,7 @@ fn packages_for_manifest(manifest: &Path) -> Result<BTreeSet<Package>, String> {
     let mut packages = BTreeSet::new();
     for value in metadata["packages"].as_array().into_iter().flatten() {
         let name = value["name"].as_str().unwrap_or_default();
-        if name == "opennow-core" || name.starts_with("opennow-streamer") {
+        if name == "opennow-core" || name.starts_with(if cfg!(target_os = "android") { "libopennow-streamer.so" } else { "opennow-streamer" }) {
             continue;
         }
         let manifest_path = value["manifest_path"]

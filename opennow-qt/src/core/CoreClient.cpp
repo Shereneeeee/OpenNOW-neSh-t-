@@ -204,11 +204,18 @@ bool CoreClient::allocationsSettled() const
 
 bool CoreClient::start(const QString &program, const QStringList &arguments)
 {
-    if (program.trimmed().isEmpty() || m_process.state() != QProcess::NotRunning) {
+    QString effectiveProgram = program;
+#ifdef Q_OS_ANDROID
+    if (effectiveProgram.trimmed().isEmpty() || !QFileInfo::exists(effectiveProgram)) {
+        const auto bundled = QCoreApplication::applicationDirPath() + u"/libopennow-core.so"_s;
+        if (QFileInfo::exists(bundled)) effectiveProgram = bundled;
+    }
+#endif
+    if (effectiveProgram.trimmed().isEmpty() || m_process.state() != QProcess::NotRunning) {
         return false;
     }
     invalidateAllocationSettlement();
-    m_program = program;
+    m_program = effectiveProgram;
     m_arguments = arguments;
     m_manualStop = false;
     m_stdoutBuffer.clear();
@@ -226,7 +233,7 @@ bool CoreClient::start(const QString &program, const QStringList &arguments)
     environment.insert(u"OPENNOW_APP_PID"_s, QString::number(QCoreApplication::applicationPid()));
     environment.insert(u"OPENNOW_PICTURES_DIR"_s, mediaPicturesRoot());
     m_process.setProcessEnvironment(environment);
-    m_process.start(program, arguments, QIODevice::ReadWrite | QIODevice::Unbuffered);
+    m_process.start(effectiveProgram, arguments, QIODevice::ReadWrite | QIODevice::Unbuffered);
     return true;
 }
 

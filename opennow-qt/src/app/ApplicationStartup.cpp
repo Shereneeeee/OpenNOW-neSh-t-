@@ -109,7 +109,9 @@ static int runApplicationSession(int argc, char *argv[], QString &restartExecuta
     if (!qEnvironmentVariableIsSet("QT_QPA_UPDATE_IDLE_TIME"))
         qputenv("QT_QPA_UPDATE_IDLE_TIME", "0");
 #endif
+#ifdef Q_OS_WIN
     qputenv("QT_TLS_BACKEND", "schannel");
+#endif
     QElapsedTimer startupTimer;
     startupTimer.start();
     QGuiApplication::setApplicationName(u"OpenNOW"_s);
@@ -134,7 +136,9 @@ static int runApplicationSession(int argc, char *argv[], QString &restartExecuta
     QQuickWindow::setGraphicsApi(QSGRendererInterface::Direct3D11);
 #elif defined(Q_OS_MACOS)
     QQuickWindow::setGraphicsApi(QSGRendererInterface::Metal);
-#elif defined(Q_OS_LINUX) || (defined(Q_OS_FREEBSD) && QT_CONFIG(vulkan))
+#elif defined(Q_OS_ANDROID)
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
+#elif (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)) || (defined(Q_OS_FREEBSD) && QT_CONFIG(vulkan))
     // FreeBSD keeps Qt's default API when Qt was built without Vulkan, instead of selecting a
     // renderer that does not exist. NO_SOFT_RENDERING still rejects such a build below.
     QQuickWindow::setGraphicsApi(QSGRendererInterface::Vulkan);
@@ -484,7 +488,16 @@ static int runApplicationSession(int argc, char *argv[], QString &restartExecuta
     if (acceptance->measureStartup(startupTimer, qmlReadyMs) != EXIT_SUCCESS)
         return EXIT_FAILURE;
 
+    #ifdef Q_OS_ANDROID
+    if (coreProgram.isEmpty()) {
+        const auto bundledCore = QCoreApplication::applicationDirPath() + u"/libopennow-core.so"_s;
+        if (QFileInfo::exists(bundledCore)) coreClient.start(bundledCore);
+    } else {
+        coreClient.start(coreProgram);
+    }
+#else
     if (!coreProgram.isEmpty()) coreClient.start(coreProgram);
+#endif
 
     if (acceptance->startWorkload() != EXIT_SUCCESS) return EXIT_FAILURE;
 

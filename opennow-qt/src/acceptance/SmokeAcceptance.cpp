@@ -24,7 +24,11 @@
 #include <QTimer>
 #include <QTemporaryFile>
 #include <QVariantMap>
+#ifdef Q_OS_ANDROID
+#include "input/AndroidSdlStubs.h"
+#else
 #include <SDL3/SDL.h>
+#endif
 
 #include <cstdio>
 #include <cstdlib>
