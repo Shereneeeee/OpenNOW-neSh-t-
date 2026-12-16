@@ -85,7 +85,10 @@ FocusScope {
         if (value === "store") return storeComponent
         if (value === "friends") return friendsComponent
         if (value.indexOf("settings") === 0 || value === "controllers") return settingsComponent
-        if (value === "library" || value === "game-detail") return libraryComponent
+        if (value === "library" || value === "game-detail")
+            return ShellStore.settings.ps5SpaceUI === true ? ps5SpaceLibraryComponent : libraryComponent
+        if (value === "home" && ShellStore.settings.ps5SpaceUI === true)
+            return ps5SpaceHomeComponent
         return homeComponent
     }
     function toggleConsoleMode() {
@@ -370,6 +373,24 @@ FocusScope {
             onClaimRequested: games => ShellStore.accessibilityMessage = qsTr("Claim request prepared for %1 games").arg(games.length)
             onSearchRequested: shell.forceActiveFocus()
             onMessageRequested: message => ShellStore.accessibilityMessage = message
+        }
+    }
+    Component {
+        id: ps5SpaceHomeComponent
+        Ps5SpaceHome {
+            onPlayRequested: game => { ShellStore.selectedGame = game; ShellStore.launchSelectedGame(false) }
+            onOptionsRequested: game => ShellStore.openGame(game)
+            onSearchRequested: root.commandOpen = true
+            onFullSettingsRequested: AppController.navigate("settings")
+            onMediaRequested: AppController.navigate("media")
+            onLibraryRequested: AppController.navigate("library")
+        }
+    }
+    Component {
+        id: ps5SpaceLibraryComponent
+        Ps5SpaceLibrary {
+            onGameActivated: game => { ShellStore.selectedGame = game; ShellStore.launchSelectedGame(false) }
+            onBackRequested: AppController.navigate("home")
         }
     }
     Component { id: friendsComponent; DesktopFriendsScreen {} }

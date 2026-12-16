@@ -1390,6 +1390,13 @@ ApplicationWindow {
         onDismissed: ShellStore.clockSkewDismissed = true
     }
 
+    Ps5SpaceSplash {
+        id: ps5SpaceSplash
+        active: !SmokeTestMode
+        anchors.fill: parent
+        onFinished: Qt.callLater(() => { if (window.restoreShellFocus) window.restoreShellFocus() })
+    }
+
     Component { id: desktopAppScreen; DesktopApp {} }
     Component { id: onboardingScreen; DesktopOnboardingScreen {} }
     Component { id: homeScreen; HomeScreen {} }

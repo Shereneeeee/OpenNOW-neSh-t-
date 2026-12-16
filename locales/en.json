@@ -4477,5 +4477,32 @@
     "copyErrorCode": "Copy error code",
     "errorCodeCopied": "Error code copied",
     "copyCode": "Copy code"
+  },
+  "ps5Space": {
+    "amdFsrTitle": "AMD FSR 1.0 Upscaling",
+    "amdFsrMode": "AMD FSR 1.0 mode",
+    "fsrUltraQuality": "Ultra Quality (1.3x)",
+    "fsrQuality": "Quality (1.5x)",
+    "fsrBalanced": "Balanced (1.7x)",
+    "fsrPerformance": "Performance (2.0x)",
+    "fsrBadge": "EASU + RCAS",
+    "fsrPerformanceHint": "Lower-end devices should use Performance (2.0x) to request a smaller stream and upscale on the GPU.",
+    "fsrModeDescription": "Requests a smaller GeForce NOW stream and upscales it on the GPU with EASU + RCAS. Performance (2.0x) is recommended for low-end Android devices.",
+    "rcasSharpness": "RCAS sharpness",
+    "endSession": "End Session",
+    "favorites": "Favorites",
+    "gameLibrary": "Game Library",
+    "games": "Games",
+    "lastPlayed": "Last Played",
+    "never": "Never",
+    "moreOptions": "More options",
+    "noGamesMatch": "No games match this filter",
+    "ps5Settings": "PS5 Settings",
+    "ps5SpaceHome": "PS5 Space Home",
+    "ps5SpaceUi": "PS5 Space UI",
+    "ps5SpaceUiDescription": "Space-themed home hub, library, and quick overlay with touch and controller navigation.",
+    "pressAnyButton": "Press any button to start",
+    "quickMenu": "Quick Menu",
+    "switchTab": "Switch Tab"
   }
 }

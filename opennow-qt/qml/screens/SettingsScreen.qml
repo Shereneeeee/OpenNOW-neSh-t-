@@ -250,6 +250,8 @@ FocusScope {
                         values:values, labels:values.map(String), control:"slider", sliderPercent:value / setting.maximum,
                         info:settings.upscaling !== (Qt.platform.os === "osx" ? "metalfx" : "fsr1")}
                 }),
+                choice(qsTr("AMD FSR 1.0 mode"), qsTr("Requests a smaller GeForce NOW stream and upscales it on the GPU with EASU + RCAS. Performance (2.0x) is recommended for low-end Android devices."), "fsrMode", ["off","ultraQuality","quality","balanced","performance"], [qsTr("Off"), qsTr("Ultra Quality (1.3x)"), qsTr("Quality (1.5x)"), qsTr("Balanced (1.7x)"), qsTr("Performance (2.0x)")], "segments"),
+                toggle(qsTr("PS5 Space UI"), qsTr("Space-themed home hub, library, and quick overlay with touch and controller navigation."), "ps5SpaceUI"),
                 toggle("Cloud G-Sync", "Variable refresh on G-Sync and FreeSync displays", "enableCloudGsync"),
                 toggle(qsTr("Stats overlay on launch"), qsTr("Show stream statistics when a session starts"), "showStatsOnLaunch"),
                 choice("Stats overlay position", "FPS, RTT, loss and bitrate readout", "statsOverlayPosition", ["top-right","top-left","bottom-right","bottom-left"], ["Top-right","Top-left","Bottom-right","Bottom-left"])
@@ -473,8 +475,14 @@ FocusScope {
             ShellStore.selectFrameGenerationTarget(value)
         else if (key === "frameGenerationDisplayHz")
             ShellStore.selectFrameGenerationDisplayHz(value)
-        else
+        else if (key === "fsrMode") {
+            ShellStore.setSetting("upscaling", value === "off" ? "off" : "fsr1")
+            ShellStore.setSetting("fsrMode", value)
+        } else {
+            if (key === "upscaling" && value !== "fsr1")
+                ShellStore.setSetting("fsrMode", "off")
             ShellStore.setSetting(key, value)
+        }
         if (key === "resolution")
             ShellStore.clampFpsToEntitlement()
     }

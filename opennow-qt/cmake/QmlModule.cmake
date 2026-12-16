@@ -3,6 +3,7 @@ set_source_files_properties(qml/state/ShellStore.qml PROPERTIES QT_QML_SINGLETON
 set_source_files_properties(qml/desktop/components/DesktopTokens.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 set_source_files_properties(qml/components/InputPromptIcons.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 set_source_files_properties(qml/components/ConsoleStores.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(qml/ps5/Ps5SpaceTheme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 set(OPENNOW_CONTROLLER_ICON_FILES
     res/input-prompts/flight_stick.svg
@@ -225,6 +226,14 @@ qt_add_qml_module(opennow-qt
     VERSION 1.0
     QML_FILES
         qml/Main.qml
+        qml/ps5/Ps5SpaceTheme.qml
+        qml/ps5/Ps5SpaceSplash.qml
+        qml/ps5/Ps5SpaceHome.qml
+        qml/ps5/Ps5SpaceLibrary.qml
+        qml/ps5/Ps5SpaceQuickOverlay.qml
+        qml/ps5/Ps5SpaceSettings.qml
+        qml/ps5/Ps5FsrControls.qml
+        qml/ps5/Ps5ControllerBar.qml
         qml/components/AppChrome.qml
         qml/components/UpdateFailureDialog.qml
         qml/components/ClockSkewDialog.qml

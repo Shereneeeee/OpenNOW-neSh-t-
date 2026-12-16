@@ -14,7 +14,8 @@ FocusScope {
     property bool notificationsEnabled: false
     property bool connectionNotificationsEnabled: true
     focus: visible && inputBlocking
-    readonly property bool present: menuView.present || exitView.present || statsVisible || notificationsEnabled
+    readonly property bool present: menuView.present || quickSpaceView.present || exitView.present || statsVisible || notificationsEnabled
+    readonly property bool ps5SpaceUi: ShellStore.settings.ps5SpaceUI === true
 
     readonly property bool menuVisible: overlay === "desktop-stream-menu"
     readonly property bool exitVisible: overlay === "desktop-stream-exit-confirm"
@@ -45,7 +46,7 @@ FocusScope {
     DesktopInStreamMenu {
         id: menuView
         anchors.fill: parent
-        opened: root.menuVisible
+        opened: root.menuVisible && !root.ps5SpaceUi
         onResumeRequested: root.closeOverlay()
         onInviteRequested: if (ShellStore.socialCapabilities
                 && ShellStore.socialCapabilities.invitesAvailable)
@@ -61,6 +62,14 @@ FocusScope {
         }
         onFullscreenRequested: ShellStore.fullscreenToggleRequested()
         onStatsRequested: AppController.showOverlay("desktop-stream-stats-expanded")
+    }
+
+    Ps5SpaceQuickOverlay {
+        id: quickSpaceView
+        opened: root.menuVisible && root.ps5SpaceUi
+        onResumeRequested: root.closeOverlay()
+        onSettingsRequested: { root.closeOverlay(); AppController.navigate("settings") }
+        onEndSessionRequested: ShellStore.requestStreamExitConfirmation()
     }
 
     DesktopStreamExitConfirm {
