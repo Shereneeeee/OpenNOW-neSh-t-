@@ -38,7 +38,7 @@ void applyNativeTheme(QWindow *window, bool darkMode)
 
 bool usesApplicationDecorations(QWindow *window)
 {
-#ifdef Q_OS_LINUX
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
     return QGuiApplication::platformName().startsWith(QStringLiteral("wayland"))
         && window->surfaceType() == QSurface::VulkanSurface;
 #else

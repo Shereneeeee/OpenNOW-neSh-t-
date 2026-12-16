@@ -1,4 +1,5 @@
 use opennow_streamer_protocol::RenderSurfaceRect;
+#[cfg(not(any(target_os = "freebsd", target_os = "android")))]
 use sdl2::video::Window;
 
 pub(crate) struct NativeSurface {
@@ -6,7 +7,8 @@ pub(crate) struct NativeSurface {
 }
 
 impl NativeSurface {
-    pub(crate) fn new(window: &Window) -> Result<Self, String> {
+    #[cfg(not(any(target_os = "freebsd", target_os = "android")))]
+pub(crate) fn new(window: &Window) -> Result<Self, String> {
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             platform::Surface::new(window)
         }))
@@ -105,7 +107,8 @@ mod platform {
     }
 
     impl Surface {
-        pub(crate) fn new(window: &Window) -> Result<Self, String> {
+        #[cfg(not(any(target_os = "freebsd", target_os = "android")))]
+pub(crate) fn new(window: &Window) -> Result<Self, String> {
             let child = match window
                 .window_handle()
                 .map_err(|error| format!("SDL Win32 handle unavailable: {error}"))?
@@ -338,7 +341,8 @@ mod platform {
     }
 
     impl Surface {
-        pub(crate) fn new(window: &Window) -> Result<Self, String> {
+        #[cfg(not(any(target_os = "freebsd", target_os = "android")))]
+pub(crate) fn new(window: &Window) -> Result<Self, String> {
             let child = match window
                 .window_handle()
                 .map_err(|error| format!("SDL X11 window handle unavailable: {error}"))?
@@ -450,7 +454,8 @@ mod platform {
     }
 
     impl Surface {
-        pub(crate) fn new(window: &Window) -> Result<Self, String> {
+        #[cfg(not(any(target_os = "freebsd", target_os = "android")))]
+pub(crate) fn new(window: &Window) -> Result<Self, String> {
             let child_view = match window
                 .window_handle()
                 .map_err(|error| format!("SDL AppKit handle unavailable: {error}"))?
@@ -553,7 +558,8 @@ mod platform {
     pub(crate) struct Surface;
 
     impl Surface {
-        pub(crate) fn new(_window: &Window) -> Result<Self, String> {
+        #[cfg(not(any(target_os = "freebsd", target_os = "android")))]
+pub(crate) fn new(_window: &Window) -> Result<Self, String> {
             Err("native presentation is unsupported on this operating system".to_owned())
         }
 

@@ -15,7 +15,7 @@
 #include <cerrno>
 #include <utility>
 
-#ifdef Q_OS_LINUX
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
 #include "input/platform/LinuxHidIdentity.h"
 #include <fcntl.h>
 #include <linux/hidraw.h>
@@ -97,7 +97,7 @@ struct DeviceIdentity {
 
 DeviceIdentity deviceIdentity(const GenericHidBackend::Device &device)
 {
-#ifdef Q_OS_LINUX
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
     const auto identity = LinuxHidIdentity::resolve(device);
     return {identity.physicalKey, identity.instanceKey};
 #elif defined(Q_OS_WIN)
@@ -178,7 +178,7 @@ class SdlHidBackend final : public GenericHidBackend
 {
     struct OpenHandle {
         SDL_hid_device *sdl = nullptr;
-#ifdef Q_OS_LINUX
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
         int output = -1;
 #elif defined(Q_OS_WIN)
         HANDLE output = INVALID_HANDLE_VALUE;
@@ -230,7 +230,7 @@ public:
             return nullptr;
         }
         auto *entry = new OpenHandle{.sdl = sdl};
-#ifdef Q_OS_LINUX
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
         entry->output = ::open(device.path.constData(), O_RDWR | O_CLOEXEC | O_NONBLOCK);
 #elif defined(Q_OS_WIN)
         const auto path = QString::fromUtf8(device.path);
@@ -256,7 +256,7 @@ public:
     }
     bool accessDenied(const Device &device) override
     {
-#ifdef Q_OS_LINUX
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
         return ::access(device.path.constData(), R_OK | W_OK) != 0 && errno == EACCES;
 #else
         Q_UNUSED(device);
@@ -266,7 +266,7 @@ public:
     void close(Handle handle) override
     {
         auto *entry = static_cast<OpenHandle *>(handle);
-#ifdef Q_OS_LINUX
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
         if (entry->output >= 0) ::close(entry->output);
 #elif defined(Q_OS_WIN)
         if (entry->output != INVALID_HANDLE_VALUE) CloseHandle(entry->output);
@@ -302,7 +302,7 @@ public:
         case 3: return SDL_hid_get_feature_report(entry->sdl, bytes, length);
         case 4: return SDL_hid_send_feature_report(entry->sdl, bytes, length);
         case 1:
-#ifdef Q_OS_LINUX
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
             if (entry->output < 0) return -1;
             return ioctl(entry->output, HIDIOCSOUTPUT(length), bytes);
 #elif defined(Q_OS_WIN)
