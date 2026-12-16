@@ -30,6 +30,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Set up Android SDK & NDK
         uses: android-actions/setup-android@v3
         with:
@@ -45,38 +50,30 @@ jobs:
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/${{ env.NDK_VERSION }}" >> $GITHUB_ENV
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${{ env.NDK_VERSION }}" >> $GITHUB_ENV
 
-      - name: Install Linux host build dependencies & resolve Qt Android version
+      - name: Install Linux host build dependencies & Qt 6 (Host + Android arm64)
         run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build cmake pkg-config libgl1-mesa-dev libxkbcommon-dev p7zip-full
-          python3 -m pip install --upgrade pip aqtinstall
-          RESOLVED_QT=$(python3 -m aqt list-qt linux android | tr ' ' '\n' | grep -E '^6\.(8|9)\.' | sort -V | tail -n 1)
-          echo "Resolved Qt Android version: $RESOLVED_QT"
-          echo "QT_VERSION=$RESOLVED_QT" >> $GITHUB_ENV
+          python -m pip install --upgrade pip aqtinstall
 
-      - name: Install Host Qt (for qt-cmake & moc/rcc tools)
-        uses: jurplel/install-qt-action@v4
-        with:
-          version: ${{ env.QT_VERSION }}
-          host: 'linux'
-          target: 'desktop'
-          arch: 'linux_gcc_64'
-          modules: 'qtmultimedia qtshadertools'
-          python-version: '3.12'
-          dir: '${{ github.workspace }}/Qt-host'
-          set-env: 'false'
+          AVAILABLE_ANDROID_QT=$(python -m aqt list-qt linux android)
+          echo "Available Android Qt versions: $AVAILABLE_ANDROID_QT"
 
-      - name: Install Android Qt (arm64-v8a)
-        uses: jurplel/install-qt-action@v4
-        with:
-          version: ${{ env.QT_VERSION }}
-          host: 'linux'
-          target: 'android'
-          arch: 'android_arm64_v8a'
-          modules: 'qtmultimedia qtshadertools'
-          python-version: '3.12'
-          dir: '${{ github.workspace }}/Qt-android'
-          set-env: 'true'
+          QT_VER=$(echo "$AVAILABLE_ANDROID_QT" | tr ' ' '\n' | grep -E '^6\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          if [ -z "$QT_VER" ]; then
+            echo "Failed to resolve any Qt 6 Android version!"
+            exit 1
+          fi
+          echo "Selected Qt version: $QT_VER"
+          echo "QT_VERSION=$QT_VER" >> $GITHUB_ENV
+
+          python -m aqt install-qt linux desktop "$QT_VER" linux_gcc_64 \
+            -O "${{ github.workspace }}/Qt-host" \
+            -m qtmultimedia qtshadertools
+
+          python -m aqt install-qt linux android "$QT_VER" android_arm64_v8a \
+            -O "${{ github.workspace }}/Qt-android" \
+            -m qtmultimedia qtshadertools
 
       - name: Install Rust & cargo-ndk
         uses: dtolnay/rust-toolchain@stable
