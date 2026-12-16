@@ -114,7 +114,7 @@ target_compile_definitions(opennow-qt PRIVATE
     # qmlcachegen AOT output from Qt 6.8.0 passes const char* to QString.
     $<$<VERSION_GREATER_EQUAL:${Qt6_VERSION},6.9>:QT_NO_CAST_FROM_ASCII>
     QT_NO_CAST_TO_ASCII
-    OPENNOW_EMBEDDED_STREAMER
+    $<$<NOT:$<PLATFORM_ID:Android>>:OPENNOW_EMBEDDED_STREAMER>
 )
 set_source_files_properties(src/app/ApplicationStartup.cpp src/core/CoreClient.cpp
     PROPERTIES COMPILE_DEFINITIONS "OPENNOW_VERSION=\"${OPENNOW_BUILD_VERSION}\"")

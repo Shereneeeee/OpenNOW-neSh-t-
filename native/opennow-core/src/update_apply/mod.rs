@@ -239,14 +239,18 @@ pub fn compatible_package_extension() -> Result<&'static str, String> {
         let root = installation_target(InstallKind::WindowsMsi, &executable)?;
         return windows_update_package_extension(managed::windows_managed(&root)?);
     }
-    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
-    {
-        Err("No native update package is supported on this platform".to_owned())
-    }
-
     #[cfg(target_os = "android")]
     {
-        Ok("apk")
+        return Ok("apk");
+    }
+    #[cfg(not(any(
+        target_os = "linux",
+        target_os = "macos",
+        windows,
+        target_os = "android"
+    )))]
+    {
+        Err("No native update package is supported on this platform".to_owned())
     }
 }
 
