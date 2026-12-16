@@ -122,4 +122,13 @@ endif()
 
 include(cmake/Tests.cmake)
 
+if(ANDROID)
+    # Side-by-side install alongside upstream OpenNOW: distinct application ID,
+    # launcher label, and custom manifest/strings templates.
+    set_target_properties(opennow-qt PROPERTIES
+        QT_ANDROID_PACKAGE_NAME "io.github.shereneeeee.opennow.ps5"
+        QT_ANDROID_APP_NAME "OpenNOW PS5"
+        QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/packaging/android"
+    )
+endif()
 include(cmake/Packaging.cmake)
