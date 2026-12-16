@@ -219,17 +219,17 @@ pub fn compatible_package_extension() -> Result<&'static str, String> {
     require_native_updates()?;
     #[cfg(target_os = "linux")]
     {
-        Ok(
+        return Ok(
             if std::env::var_os("APPIMAGE").is_some_and(|path| !path.is_empty()) {
                 "appimage"
             } else {
                 "deb"
             },
-        )
+        );
     }
     #[cfg(target_os = "macos")]
     {
-        Ok("dmg")
+        return Ok("dmg");
     }
     #[cfg(windows)]
     {
@@ -237,12 +237,16 @@ pub fn compatible_package_extension() -> Result<&'static str, String> {
             .ok_or("Missing trusted application executable")?;
         let executable = canonical_file(Path::new(&executable))?;
         let root = installation_target(InstallKind::WindowsMsi, &executable)?;
-        windows_update_package_extension(managed::windows_managed(&root)?)
+        return windows_update_package_extension(managed::windows_managed(&root)?);
     }
-    #[cfg(target_os = "freebsd")]
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
     {
-        // Unreachable while external_update_message() reports FreeBSD as externally managed.
-        Err("FreeBSD packages are updated through pkg(8), not in place".to_owned())
+        Err("No native update package is supported on this platform".to_owned())
+    }
+
+    #[cfg(target_os = "android")]
+    {
+        Ok("apk")
     }
 }
 

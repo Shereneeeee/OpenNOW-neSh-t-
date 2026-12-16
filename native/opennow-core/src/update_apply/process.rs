@@ -78,7 +78,7 @@ impl OwnedApplication {
     pub fn stop(&mut self) -> Result<(), String> {
         #[cfg(unix)]
         {
-            if capture(self.identity.pid)?.is_some_and(|current| {
+            if capture_identity(self.identity.pid)?.is_some_and(|current| {
                 current.started != self.identity.started || current.boot_id != self.identity.boot_id
             }) {
                 return Err(
@@ -166,7 +166,7 @@ pub(super) fn failed_start(
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "android"))]
 fn group_is_running(group: u32) -> Result<bool, String> {
     for entry in std::fs::read_dir("/proc").map_err(|error| error.to_string())? {
         let entry = entry.map_err(|error| error.to_string())?;
@@ -210,7 +210,7 @@ fn group_is_running(group: u32) -> Result<bool, String> {
         .take(length as usize / 4)
         .filter(|pid| *pid != 0)
     {
-        if capture(pid)?.is_some() {
+        if capture_identity(pid)?.is_some() {
             return Ok(true);
         }
     }
@@ -353,7 +353,7 @@ pub struct ProcessIdentity {
 
 impl ProcessIdentity {
     pub fn capture(pid: u32) -> Result<Self, String> {
-        capture(pid)?.ok_or_else(|| format!("Process {pid} is not running"))
+        capture_identity(pid)?.ok_or_else(|| format!("Process {pid} is not running"))
     }
 
     pub fn matches_executable(&self, executable: &Path) -> Result<(), String> {
@@ -365,7 +365,7 @@ impl ProcessIdentity {
     }
 
     pub fn is_running(&self) -> Result<bool, String> {
-        Ok(capture(self.pid)?.is_some_and(|current| {
+        Ok(capture_identity(self.pid)?.is_some_and(|current| {
             current.started == self.started && current.boot_id == self.boot_id
         }))
     }
@@ -394,7 +394,7 @@ pub(super) fn wait_for_exit(
 }
 
 pub(super) fn owned_tree_is_running(identity: &ProcessIdentity) -> Result<bool, String> {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "android"))]
     if std::fs::read_to_string("/proc/sys/kernel/random/boot_id")
         .map_err(|error| error.to_string())?
         .trim()
@@ -412,8 +412,8 @@ pub(super) fn owned_tree_is_running(identity: &ProcessIdentity) -> Result<bool, 
     }
 }
 
-#[cfg(target_os = "linux")]
-fn capture(pid: u32) -> Result<Option<ProcessIdentity>, String> {
+#[cfg(any(target_os = "linux", target_os = "android"))]
+fn capture_identity(pid: u32) -> Result<Option<ProcessIdentity>, String> {
     let path = PathBuf::from(format!("/proc/{pid}"));
     let stat = match std::fs::read_to_string(path.join("stat")) {
         Ok(value) => value,
@@ -456,7 +456,7 @@ fn capture(pid: u32) -> Result<Option<ProcessIdentity>, String> {
 }
 
 #[cfg(target_os = "macos")]
-fn capture(pid: u32) -> Result<Option<ProcessIdentity>, String> {
+fn capture_identity(pid: u32) -> Result<Option<ProcessIdentity>, String> {
     #[repr(C)]
     #[derive(Default)]
     struct BsdInfo {
@@ -542,7 +542,7 @@ fn capture(pid: u32) -> Result<Option<ProcessIdentity>, String> {
 }
 
 #[cfg(target_os = "freebsd")]
-fn capture(pid: u32) -> Result<Option<ProcessIdentity>, String> {
+fn capture_identity(pid: u32) -> Result<Option<ProcessIdentity>, String> {
     use std::os::unix::ffi::OsStrExt;
     let mut mib = [
         libc::CTL_KERN,
@@ -616,7 +616,7 @@ fn capture(pid: u32) -> Result<Option<ProcessIdentity>, String> {
 }
 
 #[cfg(windows)]
-fn capture(pid: u32) -> Result<Option<ProcessIdentity>, String> {
+fn capture_identity(pid: u32) -> Result<Option<ProcessIdentity>, String> {
     use std::os::windows::ffi::OsStringExt;
     use windows_sys::Win32::Foundation::{CloseHandle, ERROR_INVALID_PARAMETER, FILETIME};
     use windows_sys::Win32::System::Threading::{

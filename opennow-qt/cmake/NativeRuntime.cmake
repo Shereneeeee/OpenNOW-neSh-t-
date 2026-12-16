@@ -1,4 +1,6 @@
 if(ANDROID)
+    target_include_directories(opennow-qt PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../native/opennow-streamer/crates/opennow-streamer-ffi/include")
     set(OPENNOW_ANDROID_PREBUILT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/packaging/android/libs/${ANDROID_ABI}" CACHE PATH "")
     if(EXISTS "${OPENNOW_ANDROID_PREBUILT_DIR}/libopennow_streamer_ffi.so")
         target_link_libraries(opennow-qt PRIVATE "${OPENNOW_ANDROID_PREBUILT_DIR}/libopennow_streamer_ffi.so")

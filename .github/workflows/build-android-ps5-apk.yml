@@ -56,10 +56,10 @@ jobs:
           sudo apt-get install -y ninja-build cmake pkg-config libgl1-mesa-dev libxkbcommon-dev p7zip-full
           python -m pip install --upgrade pip aqtinstall
 
-          AVAILABLE_ANDROID_QT=$(python -m aqt list-qt linux android)
+          AVAILABLE_ANDROID_QT=$(python -m aqt list-qt all_os android)
           echo "Available Android Qt versions: $AVAILABLE_ANDROID_QT"
 
-          QT_VER=$(echo "$AVAILABLE_ANDROID_QT" | tr ' ' '\n' | grep -E '^6\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          QT_VER=$(echo "$AVAILABLE_ANDROID_QT" | tr ' ' '\n' | grep -E '^6\.8\.[0-9]+$' | sort -V | tail -n 1)
           if [ -z "$QT_VER" ]; then
             echo "Failed to resolve any Qt 6 Android version!"
             exit 1
@@ -71,7 +71,7 @@ jobs:
             -O "${{ github.workspace }}/Qt-host" \
             -m qtmultimedia qtshadertools
 
-          python -m aqt install-qt linux android "$QT_VER" android_arm64_v8a \
+          python -m aqt install-qt all_os android "$QT_VER" android_arm64_v8a \
             -O "${{ github.workspace }}/Qt-android" \
             -m qtmultimedia qtshadertools
 
@@ -90,11 +90,11 @@ jobs:
           mkdir -p "$OUT_DIR/arm64-v8a" "$JNILIBS_DIR"
 
           echo "Building opennow-core binary for Android..."
-          (cd native/opennow-core && CARGO_TERM_COLOR=never cargo ndk -t arm64-v8a --platform 26 -- build --release --bin opennow-core)
+          (cd native/opennow-core && CARGO_TERM_COLOR=never cargo ndk -t arm64-v8a --platform 28 -- build --release --bin opennow-core)
           cp native/opennow-core/target/aarch64-linux-android/release/opennow-core "$OUT_DIR/arm64-v8a/libopennow-core.so"
 
           echo "Building opennow-streamer & FFI library for Android..."
-          (cd native/opennow-streamer && CARGO_TERM_COLOR=never cargo ndk -t arm64-v8a --platform 26 -o "$OUT_DIR" build --release --package opennow-streamer-ffi --package opennow-streamer)
+          (cd native/opennow-streamer && CARGO_TERM_COLOR=never cargo ndk -t arm64-v8a --platform 28 -o "$OUT_DIR" build --release --package opennow-streamer-ffi --package opennow-streamer)
           cp native/opennow-streamer/target/aarch64-linux-android/release/opennow-streamer "$OUT_DIR/arm64-v8a/libopennow-streamer.so"
 
           cp "$OUT_DIR/arm64-v8a/"*.so "$JNILIBS_DIR/"
@@ -115,9 +115,8 @@ jobs:
             -DANDROID_SDK_ROOT="$ANDROID_HOME" \
             -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" \
             -DANDROID_ABI=arm64-v8a \
-            -DANDROID_PLATFORM=android-26 \
-            -DQT_ANDROID_PACKAGE_NAME="io.github.shereneeeee.opennow.ps5" \
-            -DQT_ANDROID_EXTRA_LIBS="$(find "$NATIVE_LIB_DIR" -name '*.so' | tr '\n' ';')"
+            -DANDROID_PLATFORM=android-28 \
+            -DQT_ANDROID_PACKAGE_NAME="io.github.shereneeeee.opennow.ps5"
 
           cmake --build build-android --parallel
           cmake --build build-android --target apk
