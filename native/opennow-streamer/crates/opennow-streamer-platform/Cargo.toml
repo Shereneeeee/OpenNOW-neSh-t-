@@ -36,6 +36,11 @@ sdl2 = { workspace = true, features = ["bundled", "static-link"] }
 # FreeBSD links the system SDL2 (devel/sdl20) found through pkg-config.
 sdl2 = { workspace = true, features = ["use-pkgconfig"] }
 
+[target.'cfg(target_os = "android")'.dependencies]
+libc = "0.2"
+raw-window-handle = "0.6"
+sdl2 = { workspace = true, features = ["bundled", "static-link"] }
+
 [target.'cfg(target_os = "windows")'.dependencies]
 raw-window-handle = "0.6"
 # sdl2-sys ships a single checked-in sdl_bindings.rs generated on Linux and
