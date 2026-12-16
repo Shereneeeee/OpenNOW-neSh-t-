@@ -1092,7 +1092,7 @@ void ControllerInput::updateSlotSnapshot(int slotIndex)
     slot.buttons = 0;
     for (int button = 0; button < SDL_GAMEPAD_BUTTON_COUNT; ++button) {
         if (SDL_GetGamepadButton(slot.gamepad, static_cast<SDL_GamepadButton>(button)))
-            slot.buttons |= buttonMask(static_cast<Uint8>(button));
+            slot.buttons |= buttonMask(static_cast<quint8>(button));
     }
     slot.rawLeftX = SDL_GetGamepadAxis(slot.gamepad, SDL_GAMEPAD_AXIS_LEFTX);
     slot.rawLeftY = SDL_GetGamepadAxis(slot.gamepad, SDL_GAMEPAD_AXIS_LEFTY);
@@ -1105,7 +1105,7 @@ void ControllerInput::updateSlotSnapshot(int slotIndex)
     sampleSonyContacts(slotIndex);
 }
 
-quint16 ControllerInput::buttonMask(Uint8 button)
+quint16 ControllerInput::buttonMask(quint8 button)
 {
     switch (button) {
     case SDL_GAMEPAD_BUTTON_SOUTH: return 0x1000;
@@ -1251,7 +1251,7 @@ void ControllerInput::postKey(int key, bool pressed, bool autoRepeat, QObject *t
                               0, 0, QString(), autoRepeat));
 }
 
-int ControllerInput::keyForButton(Uint8 button)
+int ControllerInput::keyForButton(quint8 button)
 {
     switch (button) {
     case SDL_GAMEPAD_BUTTON_SOUTH: return Qt::Key_Return;

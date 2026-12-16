@@ -223,7 +223,7 @@ private:
     void releaseShellButtons(int slot);
     [[nodiscard]] bool acceptsController(SDL_JoystickID id) const;
     void postKey(int key, bool pressed, bool autoRepeat = false, QObject *target = nullptr);
-    static int keyForButton(Uint8 button);
+    static int keyForButton(quint8 button);
     [[nodiscard]] quint16 gamepadBitmap() const;
     void publishGamepad(int slot, bool neutral = false);
     void publishConnectedGamepads(bool neutral = false);
@@ -236,7 +236,7 @@ private:
     void applySlotTuning();
     void tuneSlot(GamepadSlot &slot) const;
     [[nodiscard]] quint16 gameplayButtons(const GamepadSlot &slot) const;
-    static quint16 buttonMask(Uint8 button);
+    static quint16 buttonMask(quint8 button);
     static QPair<qint16, qint16> radialDeadzone(qint16 x, qint16 y, int percent);
     static quint8 triggerValue(qint16 value);
 
