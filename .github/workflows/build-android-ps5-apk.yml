@@ -49,7 +49,7 @@ jobs:
       - name: Install Linux host build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build cmake pkg-config libgl1-mesa-dev libxkbcommon-dev
+          sudo apt-get install -y ninja-build cmake pkg-config libgl1-mesa-dev libxkbcommon-dev p7zip-full
 
       - name: Install Host Qt (for qt-cmake & moc/rcc tools)
         uses: jurplel/install-qt-action@v4
@@ -57,9 +57,10 @@ jobs:
           version: ${{ env.QT_VERSION }}
           host: 'linux'
           target: 'desktop'
-          arch: 'gcc_64'
+          arch: 'linux_gcc_64'
           modules: 'qtmultimedia qtshadertools'
-          dir: '${{ github.workspace }}/Qt'
+          python-version: '3.12'
+          dir: '${{ github.workspace }}/Qt-host'
           set-env: 'false'
 
       - name: Install Android Qt (arm64-v8a)
@@ -70,7 +71,8 @@ jobs:
           target: 'android'
           arch: 'android_arm64_v8a'
           modules: 'qtmultimedia qtshadertools'
-          dir: '${{ github.workspace }}/Qt'
+          python-version: '3.12'
+          dir: '${{ github.workspace }}/Qt-android'
           set-env: 'true'
 
       - name: Install Rust & cargo-ndk
@@ -78,7 +80,7 @@ jobs:
         with:
           targets: aarch64-linux-android
 
-      - name: Cache Cargo & install cargo-ndk
+      - name: Install cargo-ndk
         run: cargo install cargo-ndk --locked
 
       - name: Build Rust libraries for Android (arm64-v8a)
@@ -94,8 +96,8 @@ jobs:
 
       - name: Configure & Build Qt Android APK
         run: |
-          QT_HOST_DIR="${{ github.workspace }}/Qt/${{ env.QT_VERSION }}/gcc_64"
-          QT_ANDROID_DIR="${{ github.workspace }}/Qt/${{ env.QT_VERSION }}/android_arm64_v8a"
+          QT_HOST_DIR="${{ github.workspace }}/Qt-host/${{ env.QT_VERSION }}/gcc_64"
+          QT_ANDROID_DIR="${{ github.workspace }}/Qt-android/${{ env.QT_VERSION }}/android_arm64_v8a"
           NATIVE_LIB_DIR="${{ github.workspace }}/android-libs/arm64-v8a"
 
           "$QT_ANDROID_DIR/bin/qt-cmake" \
