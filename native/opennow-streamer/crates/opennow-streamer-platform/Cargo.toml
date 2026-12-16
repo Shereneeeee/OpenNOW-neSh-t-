@@ -24,6 +24,7 @@ opennow-streamer-protocol = { path = "../opennow-streamer-protocol" }
 opennow-streamer-platform-windows = { path = "../opennow-streamer-platform-windows" }
 oxideav-core.workspace = true
 oxideav-mkv.workspace = true
+audiopus_sys.workspace = true
 opus.workspace = true
 scuffle-av1.workspace = true
 serde_json.workspace = true
