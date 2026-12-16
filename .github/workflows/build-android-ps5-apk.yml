@@ -85,14 +85,19 @@ jobs:
 
       - name: Build Rust libraries for Android (arm64-v8a)
         run: |
-          mkdir -p android-libs/arm64-v8a
+          OUT_DIR="${{ github.workspace }}/android-libs"
+          mkdir -p "$OUT_DIR/arm64-v8a"
           if [ -f "native/Cargo.toml" ]; then
-            cargo ndk -t arm64-v8a -p 26 -o ./android-libs build --release --manifest-path native/Cargo.toml
+            (cd native && cargo ndk -t arm64-v8a -p 26 -o "$OUT_DIR" build --release)
           else
-            [ -f "native/opennow-core/Cargo.toml" ] && cargo ndk -t arm64-v8a -p 26 -o ./android-libs build --release --manifest-path native/opennow-core/Cargo.toml
-            [ -f "native/opennow-streamer/Cargo.toml" ] && cargo ndk -t arm64-v8a -p 26 -o ./android-libs build --release --manifest-path native/opennow-streamer/Cargo.toml
+            for crate in native/opennow-core native/opennow-streamer; do
+              if [ -f "$crate/Cargo.toml" ]; then
+                echo "Building $crate..."
+                (cd "$crate" && cargo ndk -t arm64-v8a -p 26 -o "$OUT_DIR" build --release)
+              fi
+            done
           fi
-          ls -lh android-libs/arm64-v8a/
+          ls -lh "$OUT_DIR/arm64-v8a/"
 
       - name: Configure & Build Qt Android APK
         run: |
