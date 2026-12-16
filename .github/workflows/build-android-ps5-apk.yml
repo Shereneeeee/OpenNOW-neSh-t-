@@ -1,0 +1,152 @@
+name: Build OpenNOW PS5 Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/qt-ps5-ui-and-rust-fsr1
+    paths:
+      - 'opennow-qt/**'
+      - 'native/**'
+      - '.github/workflows/build-android-ps5-apk.yml'
+
+env:
+  QT_VERSION: '6.8.3'
+  NDK_VERSION: '26.3.11579264'
+  ANDROID_BUILD_TOOLS: '34.0.0'
+  ANDROID_PLATFORM: 'android-34'
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android SDK & NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: >
+            platform-tools
+            platforms;${{ env.ANDROID_PLATFORM }}
+            build-tools;${{ env.ANDROID_BUILD_TOOLS }}
+            ndk;${{ env.NDK_VERSION }}
+
+      - name: Export Android environment variables
+        run: |
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> $GITHUB_ENV
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/${{ env.NDK_VERSION }}" >> $GITHUB_ENV
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${{ env.NDK_VERSION }}" >> $GITHUB_ENV
+
+      - name: Install Linux host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build cmake pkg-config libgl1-mesa-dev libxkbcommon-dev
+
+      - name: Install Host Qt (for qt-cmake & moc/rcc tools)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: 'linux'
+          target: 'desktop'
+          arch: 'gcc_64'
+          modules: 'qtmultimedia qtshadertools'
+          dir: '${{ github.workspace }}/Qt'
+          set-env: 'false'
+
+      - name: Install Android Qt (arm64-v8a)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: 'linux'
+          target: 'android'
+          arch: 'android_arm64_v8a'
+          modules: 'qtmultimedia qtshadertools'
+          dir: '${{ github.workspace }}/Qt'
+          set-env: 'true'
+
+      - name: Install Rust & cargo-ndk
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Cache Cargo & install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Build Rust libraries for Android (arm64-v8a)
+        run: |
+          mkdir -p android-libs/arm64-v8a
+          if [ -f "native/Cargo.toml" ]; then
+            cargo ndk -t arm64-v8a -p 26 -o ./android-libs build --release --manifest-path native/Cargo.toml
+          else
+            [ -f "native/opennow-core/Cargo.toml" ] && cargo ndk -t arm64-v8a -p 26 -o ./android-libs build --release --manifest-path native/opennow-core/Cargo.toml
+            [ -f "native/opennow-streamer/Cargo.toml" ] && cargo ndk -t arm64-v8a -p 26 -o ./android-libs build --release --manifest-path native/opennow-streamer/Cargo.toml
+          fi
+          ls -lh android-libs/arm64-v8a/
+
+      - name: Configure & Build Qt Android APK
+        run: |
+          QT_HOST_DIR="${{ github.workspace }}/Qt/${{ env.QT_VERSION }}/gcc_64"
+          QT_ANDROID_DIR="${{ github.workspace }}/Qt/${{ env.QT_VERSION }}/android_arm64_v8a"
+          NATIVE_LIB_DIR="${{ github.workspace }}/android-libs/arm64-v8a"
+
+          "$QT_ANDROID_DIR/bin/qt-cmake" \
+            -S opennow-qt \
+            -B build-android \
+            -GNinja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DQT_HOST_PATH="$QT_HOST_DIR" \
+            -DANDROID_SDK_ROOT="$ANDROID_HOME" \
+            -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-26 \
+            -DQT_ANDROID_PACKAGE_NAME="io.github.shereneeeee.opennow.ps5" \
+            -DQT_ANDROID_EXTRA_LIBS="$(find "$NATIVE_LIB_DIR" -name '*.so' | tr '\n' ';')"
+
+          cmake --build build-android --parallel
+          cmake --build build-android --target apk
+
+      - name: Sign APK for direct Android installation
+        run: |
+          APKSIGNER="$ANDROID_HOME/build-tools/${{ env.ANDROID_BUILD_TOOLS }}/apksigner"
+          ZIPALIGN="$ANDROID_HOME/build-tools/${{ env.ANDROID_BUILD_TOOLS }}/zipalign"
+          mkdir -p release-apk
+
+          RAW_APK=$(find build-android -name "*.apk" | head -n 1)
+          echo "Found APK: $RAW_APK"
+
+          keytool -genkeypair -v \
+            -keystore debug-ps5.keystore \
+            -storepass android \
+            -alias opennowps5 \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=OpenNOW PS5, OU=Android, O=OpenNOW, L=Jambi, S=Jambi, C=ID"
+
+          "$ZIPALIGN" -f -p 4 "$RAW_APK" release-apk/OpenNOW-PS5-aligned.apk
+          "$APKSIGNER" sign \
+            --ks debug-ps5.keystore \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out release-apk/OpenNOW-PS5-arm64.apk \
+            release-apk/OpenNOW-PS5-aligned.apk
+
+          rm -f release-apk/OpenNOW-PS5-aligned.apk
+          "$APKSIGNER" verify --verbose release-apk/OpenNOW-PS5-arm64.apk
+
+      - name: Upload Signed Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenNOW-PS5-Android-APK
+          path: release-apk/OpenNOW-PS5-arm64.apk
+          retention-days: 30
