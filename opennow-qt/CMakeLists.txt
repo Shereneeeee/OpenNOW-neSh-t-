@@ -140,4 +140,6 @@ if(ANDROID)
         QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/packaging/android"
     )
 endif()
-include(cmake/Packaging.cmake)
+if(NOT ANDROID)
+    include(cmake/Packaging.cmake)
+endif()
