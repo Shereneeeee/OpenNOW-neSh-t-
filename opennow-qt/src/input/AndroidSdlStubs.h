@@ -12,6 +12,7 @@ struct SDL_GUID { quint8 data[16]; };
 
 enum SDL_JoystickType { SDL_JOYSTICK_TYPE_GAMEPAD = 1 };
 struct SDL_VirtualJoystickDesc {
+    const char *name = nullptr;
     quint32 version;
     quint16 type;
     quint16 nbuttons;
