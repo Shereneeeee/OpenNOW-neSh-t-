@@ -98,8 +98,8 @@ jobs:
           cp native/opennow-streamer/target/aarch64-linux-android/release/opennow-streamer "$OUT_DIR/arm64-v8a/libopennow-streamer.so"
 
           HIDAPI_SO=$(find native/opennow-streamer/target/aarch64-linux-android/release/build -name "libhidapi.so" -print -quit)
-  if [ -n "$HIDAPI_SO" ]; then cp "$HIDAPI_SO" "$OUT_DIR/arm64-v8a/libhidapi.so"; fi
-  cp "$OUT_DIR/arm64-v8a/"*.so "$JNILIBS_DIR/"
+          if [ -n "$HIDAPI_SO" ]; then cp "$HIDAPI_SO" "$OUT_DIR/arm64-v8a/libhidapi.so"; fi
+          cp "$OUT_DIR/arm64-v8a/"*.so "$JNILIBS_DIR/"
           ls -lh "$OUT_DIR/arm64-v8a/" "$JNILIBS_DIR/"
 
       - name: Configure & Build Qt Android APK
