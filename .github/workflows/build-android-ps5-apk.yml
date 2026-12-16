@@ -90,11 +90,11 @@ jobs:
           mkdir -p "$OUT_DIR/arm64-v8a" "$JNILIBS_DIR"
 
           echo "Building opennow-core binary for Android..."
-          (cd native/opennow-core && CARGO_TERM_COLOR=never cargo ndk -t arm64-v8a -p 26 -- build --release --bin opennow-core)
+          (cd native/opennow-core && CARGO_TERM_COLOR=never cargo ndk -t arm64-v8a --platform 26 -- build --release --bin opennow-core)
           cp native/opennow-core/target/aarch64-linux-android/release/opennow-core "$OUT_DIR/arm64-v8a/libopennow-core.so"
 
           echo "Building opennow-streamer & FFI library for Android..."
-          (cd native/opennow-streamer && CARGO_TERM_COLOR=never cargo ndk -t arm64-v8a -p 26 -o "$OUT_DIR" build --release --package opennow-streamer-ffi --package opennow-streamer)
+          (cd native/opennow-streamer && CARGO_TERM_COLOR=never cargo ndk -t arm64-v8a --platform 26 -o "$OUT_DIR" build --release --package opennow-streamer-ffi --package opennow-streamer)
           cp native/opennow-streamer/target/aarch64-linux-android/release/opennow-streamer "$OUT_DIR/arm64-v8a/libopennow-streamer.so"
 
           cp "$OUT_DIR/arm64-v8a/"*.so "$JNILIBS_DIR/"
