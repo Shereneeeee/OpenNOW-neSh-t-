@@ -156,7 +156,9 @@ FocusScope {
         displayRefreshOverrideHz: Number(ShellStore.settings.frameGenerationDisplayHz || 0)
         metalFxUpscaling: Qt.platform.os === "osx" && ShellStore.settings.upscaling === "metalfx"
         fsrUpscaling: Qt.platform.os !== "osx" && ShellStore.settings.upscaling === "fsr1"
-        upscalingSharpness: Number(ShellStore.settings.upscalingSharpness ?? 10)
+        upscalingSharpness: String(ShellStore.settings.fsrMode || "off") !== "off"
+            ? Math.round(Math.min(1, Math.max(0, Number(ShellStore.settings.fsrSharpness ?? 0.8))) * 15)
+            : Number(ShellStore.settings.upscalingSharpness ?? 10)
         upscalingDenoise: Number(ShellStore.settings.upscalingDenoise ?? 0)
         z: 0
         onLocalShortcutRequested: action => ShellStore.applyStreamShortcutAction(action)

@@ -1,5 +1,6 @@
 mod audio_playout;
 mod embedded_input;
+mod fsr1;
 mod graphics;
 mod h264;
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
@@ -25,6 +26,10 @@ mod windows_graphics;
 mod windows_raw_input;
 
 pub use embedded_input::{EmbeddedInputCapture, EmbeddedLocalAction};
+pub use fsr1::{
+    DEFAULT_SHARPNESS, FsrConfig, FsrEasuConstants, FsrMode, FsrRcasConstants, GLES_EASU_SHADER,
+    GLES_RCAS_SHADER, GlesPath, choose_gles_path, easu_constants, rcas_constants,
+};
 pub use graphics::{
     GraphicsApi, GraphicsColorSpace, GraphicsContext, GraphicsContextLease, GraphicsFrame,
     GraphicsFrameError, GraphicsFrameInfo, GraphicsFramePublisher, GraphicsFrameToken,

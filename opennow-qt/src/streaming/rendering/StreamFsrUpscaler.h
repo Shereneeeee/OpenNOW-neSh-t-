@@ -30,7 +30,8 @@ public:
                         const QSize &target, bool enabled, bool sdr, int sharpness)
     {
         if (!rhi || !cb || !source || !enabled || !sdr
-            || (rhi->backend() != QRhi::D3D11 && rhi->backend() != QRhi::Vulkan)
+            || (rhi->backend() != QRhi::D3D11 && rhi->backend() != QRhi::Vulkan
+                && rhi->backend() != QRhi::OpenGLES)
             || source->pixelSize().width() < 2 || source->pixelSize().height() < 2
             || target.width() <= source->pixelSize().width()
             || target.height() <= source->pixelSize().height()
@@ -40,8 +41,18 @@ public:
             release();
             return source;
         }
-        const auto format = source->format() == QRhiTexture::BGRA8
+        auto format = source->format() == QRhiTexture::BGRA8
             ? QRhiTexture::RGBA8 : source->format();
+        if (rhi->backend() == QRhi::OpenGLES) {
+            // GLES 3.0 path keeps the EASU/RCAS intermediates in FP16 and
+            // falls back to the normal GL_LINEAR sampler when RGBA16F render
+            // targets are unavailable or shader creation fails.
+            if (!rhi->isTextureFormatSupported(QRhiTexture::RGBA16F, QRhiTexture::RenderTarget)) {
+                release();
+                return source;
+            }
+            format = QRhiTexture::RGBA16F;
+        }
         if ((format != QRhiTexture::RGBA8 && format != QRhiTexture::RGB10A2
              && format != QRhiTexture::RGBA16F)
             || !rhi->isTextureFormatSupported(format, QRhiTexture::RenderTarget)) {

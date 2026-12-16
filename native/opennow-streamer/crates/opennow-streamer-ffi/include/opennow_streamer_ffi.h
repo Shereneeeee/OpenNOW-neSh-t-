@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-#define OPENNOW_STREAMER_FFI_ABI_VERSION 18u
+#define OPENNOW_STREAMER_FFI_ABI_VERSION 19u
 #define OPENNOW_STREAMER_FRAME_TIMING_CAPTURE 1u
 #define OPENNOW_STREAMER_FRAME_TIMING_PACED 2u
 #define OPENNOW_STREAMER_FRAME_TIMING_PRESENTATION 4u
@@ -51,6 +51,11 @@ extern "C" {
 #define OPENNOW_STREAMER_LOCAL_ACTION_GUIDE 1u
 #define OPENNOW_STREAMER_LOCAL_ACTION_SCREENSHOT 2u
 #define OPENNOW_STREAMER_LOCAL_ACTION_RECORDING_TOGGLE 3u
+#define OPENNOW_STREAMER_FSR_MODE_OFF 0u
+#define OPENNOW_STREAMER_FSR_MODE_ULTRA_QUALITY 1u
+#define OPENNOW_STREAMER_FSR_MODE_QUALITY 2u
+#define OPENNOW_STREAMER_FSR_MODE_BALANCED 3u
+#define OPENNOW_STREAMER_FSR_MODE_PERFORMANCE 4u
 
 typedef struct OpenNowStreamer OpenNowStreamer;
 typedef struct OpenNowStreamerFrame OpenNowStreamerFrame;
@@ -434,6 +439,16 @@ OpenNowStreamerStatus opennow_streamer_set_capture_active(
     bool relative_mouse,
     uintptr_t window_handle,
     bool *raw_input_active);
+
+OpenNowStreamerStatus opennow_streamer_set_fsr_config(
+    const OpenNowStreamer *handle,
+    uint32_t mode,
+    float sharpness);
+
+OpenNowStreamerStatus opennow_streamer_get_fsr_config(
+    const OpenNowStreamer *handle,
+    uint32_t *mode,
+    float *sharpness);
 
 OpenNowStreamerStatus opennow_streamer_set_graphics_context(
     const OpenNowStreamer *handle,

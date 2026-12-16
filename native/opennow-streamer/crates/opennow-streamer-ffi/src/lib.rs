@@ -18,7 +18,7 @@ use opennow_streamer_hid::{
 };
 use opennow_streamer_platform::{
     CapturedInput, CapturedInputQueue, CursorUpdate, EmbeddedInputCapture, EmbeddedLocalAction,
-    EmbeddedRuntimeConfig, GraphicsApi, GraphicsContext, GraphicsFramePublisher,
+    EmbeddedRuntimeConfig, FsrConfig, FsrMode, GraphicsApi, GraphicsContext, GraphicsFramePublisher,
     GraphicsFrameToken, GraphicsRecordCommand, GraphicsRecordedFrame, GraphicsRuntimeError,
     GraphicsTextureFormat, RenderThreadGraphics, SharedVulkanDevice, WindowsAdapterLuid,
     create_embedded_runtime_with_config,
@@ -29,7 +29,7 @@ use serde_json::Value;
 
 static FIRST_FRAME_LOGGED: AtomicBool = AtomicBool::new(false);
 
-pub const OPENNOW_STREAMER_FFI_ABI_VERSION: u32 = 18;
+pub const OPENNOW_STREAMER_FFI_ABI_VERSION: u32 = 19;
 pub const OPENNOW_STREAMER_FRAME_TIMING_CAPTURE: u32 = 1;
 pub const OPENNOW_STREAMER_FRAME_TIMING_PACED: u32 = 2;
 pub const OPENNOW_STREAMER_FRAME_TIMING_PRESENTATION: u32 = 4;
@@ -383,6 +383,11 @@ pub const OPENNOW_STREAMER_COLOR_SPACE_HLG2020: u32 = 2;
 pub const OPENNOW_STREAMER_LOCAL_ACTION_GUIDE: u32 = 1;
 pub const OPENNOW_STREAMER_LOCAL_ACTION_SCREENSHOT: u32 = 2;
 pub const OPENNOW_STREAMER_LOCAL_ACTION_RECORDING_TOGGLE: u32 = 3;
+pub const OPENNOW_STREAMER_FSR_MODE_OFF: u32 = 0;
+pub const OPENNOW_STREAMER_FSR_MODE_ULTRA_QUALITY: u32 = 1;
+pub const OPENNOW_STREAMER_FSR_MODE_QUALITY: u32 = 2;
+pub const OPENNOW_STREAMER_FSR_MODE_BALANCED: u32 = 3;
+pub const OPENNOW_STREAMER_FSR_MODE_PERFORMANCE: u32 = 4;
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -502,6 +507,7 @@ pub struct OpenNowStreamer {
     frame_publisher: GraphicsFramePublisher,
     input: EmbeddedInputCapture,
     hid: Arc<HidRuntime>,
+    fsr_config: Mutex<FsrConfig>,
     #[cfg(target_os = "windows")]
     windows_adapter_luid: Option<WindowsAdapterLuid>,
 }
@@ -617,6 +623,7 @@ impl OpenNowStreamer {
             frame_publisher,
             input: EmbeddedInputCapture::new(captured_input),
             hid,
+            fsr_config: Mutex::new(FsrConfig::default()),
             #[cfg(target_os = "windows")]
             windows_adapter_luid: WindowsAdapterLuid::new(config.windows_adapter_luid),
         })
@@ -1698,6 +1705,71 @@ pub unsafe extern "C" fn opennow_streamer_set_capture_active(
 }
 
 #[unsafe(no_mangle)]
+/// Stores the AMD FSR 1.0 mode and RCAS sharpness for the live runtime.
+///
+/// # Safety
+///
+/// `handle` must be null or point to a live engine handle that is not being destroyed.
+pub unsafe extern "C" fn opennow_streamer_set_fsr_config(
+    handle: *const OpenNowStreamer,
+    mode: u32,
+    sharpness: f32,
+) -> OpenNowStreamerStatus {
+    ffi_status(|| {
+        if handle.is_null() {
+            return OpenNowStreamerStatus::NullPointer;
+        }
+        if mode > OPENNOW_STREAMER_FSR_MODE_PERFORMANCE {
+            return OpenNowStreamerStatus::InvalidConfig;
+        }
+        let Some(config) = FsrConfig::from_raw(mode, sharpness) else {
+            return OpenNowStreamerStatus::InvalidConfig;
+        };
+        let handle = unsafe { &*handle };
+        *handle
+            .fsr_config
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = config;
+        OpenNowStreamerStatus::Ok
+    })
+}
+
+#[unsafe(no_mangle)]
+/// Reads back the runtime's AMD FSR 1.0 mode and RCAS sharpness.
+///
+/// # Safety
+///
+/// `handle` must be null or point to a live engine handle that is not being destroyed.
+/// `mode` and `sharpness` must be null or point to writable storage for one value each.
+pub unsafe extern "C" fn opennow_streamer_get_fsr_config(
+    handle: *const OpenNowStreamer,
+    mode: *mut u32,
+    sharpness: *mut f32,
+) -> OpenNowStreamerStatus {
+    ffi_status(|| {
+        if handle.is_null() || mode.is_null() || sharpness.is_null() {
+            return OpenNowStreamerStatus::NullPointer;
+        }
+        let handle = unsafe { &*handle };
+        let config = *handle
+            .fsr_config
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        unsafe {
+            mode.write(match config.mode {
+                FsrMode::Off => OPENNOW_STREAMER_FSR_MODE_OFF,
+                FsrMode::UltraQuality => OPENNOW_STREAMER_FSR_MODE_ULTRA_QUALITY,
+                FsrMode::Quality => OPENNOW_STREAMER_FSR_MODE_QUALITY,
+                FsrMode::Balanced => OPENNOW_STREAMER_FSR_MODE_BALANCED,
+                FsrMode::Performance => OPENNOW_STREAMER_FSR_MODE_PERFORMANCE,
+            });
+            sharpness.write(config.sharpness);
+        }
+        OpenNowStreamerStatus::Ok
+    })
+}
+
+#[unsafe(no_mangle)]
 /// Binds the caller's live graphics objects to the current scene-graph render thread.
 ///
 /// Repeating the call with an identical context is idempotent. A changed context invalidates any
@@ -2321,10 +2393,40 @@ mod tests {
 
     #[test]
     fn abi_twelve_adds_the_deterministic_graphics_unsupported_status() {
-        assert_eq!(OPENNOW_STREAMER_FFI_ABI_VERSION, 18);
+        assert_eq!(OPENNOW_STREAMER_FFI_ABI_VERSION, 19);
         assert_eq!(OpenNowStreamerStatus::GraphicsUnsupported as i32, 15);
         let header = include_str!("../include/opennow_streamer_ffi.h");
         assert!(header.contains("OPENNOW_STREAMER_GRAPHICS_UNSUPPORTED = 15,"));
+    }
+
+    #[test]
+    fn fsr_config_contract_is_exported_and_rejects_null_and_unknown_mode() {
+        let header = include_str!("../include/opennow_streamer_ffi.h");
+        for name in [
+            "OPENNOW_STREAMER_FSR_MODE_OFF",
+            "OPENNOW_STREAMER_FSR_MODE_ULTRA_QUALITY",
+            "OPENNOW_STREAMER_FSR_MODE_QUALITY",
+            "OPENNOW_STREAMER_FSR_MODE_BALANCED",
+            "OPENNOW_STREAMER_FSR_MODE_PERFORMANCE",
+            "opennow_streamer_set_fsr_config(",
+            "opennow_streamer_get_fsr_config(",
+        ] {
+            assert!(header.contains(name));
+        }
+        assert_eq!(
+            unsafe { opennow_streamer_set_fsr_config(ptr::null(), 0, 0.8) },
+            OpenNowStreamerStatus::NullPointer
+        );
+        let mut mode = 0u32;
+        let mut sharpness = 0.0f32;
+        assert_eq!(
+            unsafe {
+                opennow_streamer_get_fsr_config(ptr::null(), &mut mode, &mut sharpness)
+            },
+            OpenNowStreamerStatus::NullPointer
+        );
+        assert_eq!(OPENNOW_STREAMER_FSR_MODE_PERFORMANCE, 4);
+        assert_eq!(OPENNOW_STREAMER_FSR_MODE_BALANCED, 3);
     }
 
     #[test]
@@ -3093,7 +3195,7 @@ mod tests {
     #[test]
     fn sender_timing_abi_matches_header_and_appends_fields_without_reordering() {
         let header = include_str!("../include/opennow_streamer_ffi.h");
-        assert!(header.contains("#define OPENNOW_STREAMER_FFI_ABI_VERSION 18u"));
+        assert!(header.contains("#define OPENNOW_STREAMER_FFI_ABI_VERSION 19u"));
         for (name, value) in [
             ("CAPTURE", OPENNOW_STREAMER_FRAME_TIMING_CAPTURE),
             ("PACED", OPENNOW_STREAMER_FRAME_TIMING_PACED),
@@ -3767,7 +3869,7 @@ mod tests {
     #[test]
     fn generic_output_contract_is_versioned_bounded_and_matches_header() {
         let header = include_str!("../include/opennow_streamer_ffi.h");
-        assert!(header.contains("#define OPENNOW_STREAMER_FFI_ABI_VERSION 18u"));
+        assert!(header.contains("#define OPENNOW_STREAMER_FFI_ABI_VERSION 19u"));
         assert!(header.contains("#define OPENNOW_STREAMER_GENERIC_HID_VERSION 1u"));
         for name in [
             "OpenNowGenericHidInterface",

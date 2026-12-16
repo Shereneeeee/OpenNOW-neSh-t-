@@ -2058,8 +2058,12 @@ fn monitor_request_dpi(params: &Value, settings: &Value) -> i64 {
 }
 
 fn build_create_body(app_id: &str, params: &Value, settings: &Value, device_id: &str) -> Value {
-    let (width, height) = parse_resolution(&setting_string(settings, "resolution", "1920x1080"));
-    let fps = crate::frame_rate::request_frame_rate(settings, params, width, height);
+    let (display_width, display_height) =
+        parse_resolution(&setting_string(settings, "resolution", "1920x1080"));
+    // FSR modes negotiate a smaller stream so the GPU upscaler reconstructs the
+    // display-sized output. Off keeps the original resolution request intact.
+    let (width, height) = crate::fsr::request_resolution(settings, display_width, display_height);
+    let fps = crate::frame_rate::request_frame_rate(settings, params, display_width, display_height);
     let dpi = monitor_request_dpi(params, settings);
     // The codec stays client-selected: the official Bifrost client resolves it from local
     // preferences ("Selected %s codec from client preferences") and announces the choice

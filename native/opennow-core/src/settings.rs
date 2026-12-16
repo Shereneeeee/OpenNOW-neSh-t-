@@ -552,6 +552,19 @@ impl SettingsStore {
         );
         clamp_integer(&mut self.values, "upscalingSharpness", 0, 15, 10);
         clamp_integer(&mut self.values, "upscalingDenoise", 0, 20, 0);
+        normalize_choice(
+            &mut self.values,
+            crate::fsr::SETTING,
+            &["off", "ultraQuality", "quality", "balanced", "performance"],
+            "off",
+        );
+        clamp_number(
+            &mut self.values,
+            crate::fsr::SHARPNESS_SETTING,
+            0.0,
+            1.0,
+            crate::fsr::DEFAULT_SHARPNESS,
+        );
         for key in ["decoderPreference", "encoderPreference"] {
             normalize_choice(
                 &mut self.values,
@@ -1412,7 +1425,7 @@ fn defaults() -> Map<String, Value> {
     json!({
         "onboardingCompleted":false,
         "resolution":"1920x1080", "aspectRatio":"16:9", "posterSizeScale":1.05,
-        "fps":60, "frameGeneration":"off", "frameGenerationMode":"off", "frameGenerationTargetFps":0, "frameGenerationDisplayHz":0, "frameGenerationProfiles":{}, "upscaling":"off", "upscalingSharpness":10, "upscalingDenoise":0,
+        "fps":60, "frameGeneration":"off", "frameGenerationMode":"off", "frameGenerationTargetFps":0, "frameGenerationDisplayHz":0, "frameGenerationProfiles":{}, "upscaling":"off", "upscalingSharpness":10, "upscalingDenoise":0, "fsrMode":"off", "fsrSharpness":0.8, "ps5SpaceUI":false,
         "maxBitrateMbps":75, "saveBandwidth":false, "recordingBitrateMbps":null,
         "recordingResolution":"720p", "recordingFps":30, "streamClientMode":"native",
         "replayBufferEnabled":false, "replayBufferSeconds":30, "replayBufferMemoryMiB":256,
@@ -3741,6 +3754,50 @@ mod tests {
         let store = SettingsStore::load(Some(directory.clone())).unwrap();
         assert_eq!(store.all()["upscalingSharpness"], json!(15));
         assert_eq!(store.all()["upscalingDenoise"], json!(0));
+        let _ = fs::remove_dir_all(directory);
+    }
+
+    #[test]
+    fn fsr_negotiation_mode_and_sharpness_persist_and_clamp() {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let directory = env::temp_dir().join(format!("opennow-fsr-negotiation-{unique}"));
+        let mut store = SettingsStore::load(Some(directory.clone())).unwrap();
+        assert_eq!(store.all()["fsrMode"], json!("off"));
+        assert_eq!(store.all()["fsrSharpness"], json!(0.8));
+        assert_eq!(store.all()["ps5SpaceUI"], json!(false));
+        assert_eq!(
+            store.set("fsrMode", json!("performance")).unwrap(),
+            json!("performance")
+        );
+        assert_eq!(
+            store.set("fsrSharpness", json!(1.5)).unwrap(),
+            json!(1.0)
+        );
+        assert_eq!(
+            store.set("fsrSharpness", json!(-0.5)).unwrap(),
+            json!(0.0)
+        );
+        assert_eq!(
+            store.set("fsrSharpness", json!(0.65)).unwrap(),
+            json!(0.65)
+        );
+        assert_eq!(
+            store.set("fsrMode", json!("invalid")).unwrap(),
+            json!("off")
+        );
+        assert_eq!(
+            store.set("fsrMode", json!("quality")).unwrap(),
+            json!("quality")
+        );
+        let mut store = SettingsStore::load(Some(directory.clone())).unwrap();
+        assert_eq!(store.all()["fsrMode"], json!("quality"));
+        assert_eq!(store.all()["fsrSharpness"], json!(0.65));
+        store.set("ps5SpaceUI", json!(true)).unwrap();
+        let store = SettingsStore::load(Some(directory.clone())).unwrap();
+        assert_eq!(store.all()["ps5SpaceUI"], json!(true));
         let _ = fs::remove_dir_all(directory);
     }
 

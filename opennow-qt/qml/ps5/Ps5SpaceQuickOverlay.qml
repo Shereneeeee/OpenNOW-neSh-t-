@@ -9,8 +9,9 @@ FocusScope {
     id: root
     objectName: "ps5SpaceQuickOverlay"
     property bool opened: false
-    readonly property bool present: reveal.present
+    readonly property bool present: opacity > 0.001
     visible: present
+    opacity: opened ? 1 : 0
     enabled: opened
     focus: opened
 
@@ -23,15 +24,9 @@ FocusScope {
     }
 
     anchors.fill: parent
-    opacity: reveal.progress
 
-    SequentialAnimation {
-        id: reveal
-        property real progress: 0.0
-        readonly property bool present: progress > 0.001
+    Behavior on opacity {
         NumberAnimation {
-            target: reveal; property: "progress"
-            to: root.opened ? 1 : 0
             duration: AppController.reducedMotion ? 0 : 180
             easing.type: Easing.OutCubic
         }

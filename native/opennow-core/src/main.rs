@@ -14,6 +14,7 @@ mod diagnostics;
 mod discord;
 mod dlss;
 mod frame_rate;
+mod fsr;
 mod gfn;
 mod language;
 mod media;
