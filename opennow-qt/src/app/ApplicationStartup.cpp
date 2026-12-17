@@ -202,11 +202,13 @@ static int runApplicationSession(int argc, char *argv[], QString &restartExecuta
     application.setFont(applicationFont);
     const auto arguments = application.arguments();
     SingleInstance singleInstance;
+#ifndef Q_OS_ANDROID
     if (!arguments.contains(u"--allow-multiple-instances"_s)) {
         const auto acquisition = singleInstance.acquire(arguments);
         if (acquisition == SingleInstance::Acquisition::Forwarded) return EXIT_SUCCESS;
         if (acquisition == SingleInstance::Acquisition::Failed) return EXIT_FAILURE;
     }
+#endif
     AppController controller;
     QObject::connect(&controller, &AppController::restartRequested, &application, [&] {
         restartExecutable = QCoreApplication::applicationFilePath();
