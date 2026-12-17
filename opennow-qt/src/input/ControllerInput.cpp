@@ -13,8 +13,8 @@
 #include <utility>
 
 namespace {
-constexpr Sint16 axisPressThreshold = 18000;
-constexpr Sint16 axisReleaseThreshold = 12000;
+constexpr qint16 axisPressThreshold = 18000;
+constexpr qint16 axisReleaseThreshold = 12000;
 constexpr qint64 repeatDelayMs = 280;
 constexpr qint64 repeatIntervalMs = 85;
 constexpr qint64 gamepadKeepaliveMs = 100;
