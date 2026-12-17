@@ -31,7 +31,7 @@ public:
     {
         if (!rhi || !cb || !source || !enabled || !sdr
             || (rhi->backend() != QRhi::D3D11 && rhi->backend() != QRhi::Vulkan
-                && rhi->backend() != QRhi::OpenGLES)
+                && rhi->backend() != QRhi::OpenGLES2)
             || source->pixelSize().width() < 2 || source->pixelSize().height() < 2
             || target.width() <= source->pixelSize().width()
             || target.height() <= source->pixelSize().height()
@@ -43,7 +43,7 @@ public:
         }
         auto format = source->format() == QRhiTexture::BGRA8
             ? QRhiTexture::RGBA8 : source->format();
-        if (rhi->backend() == QRhi::OpenGLES) {
+        if (rhi->backend() == QRhi::OpenGLES2) {
             // GLES 3.0 path keeps the EASU/RCAS intermediates in FP16 and
             // falls back to the normal GL_LINEAR sampler when RGBA16F render
             // targets are unavailable or shader creation fails.
